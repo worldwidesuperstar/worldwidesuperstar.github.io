@@ -3,8 +3,10 @@ import art from './art.txt?raw';
 
 const portraits = [art].map(source => {
   const text = source.trimEnd();
-  const columns = Math.max(1, ...text.split(/\r?\n/).map(row => row.length));
-  return { text, columns, fontSize: `${400 / (3 * columns)}vw` };
+  const rows = text.split(/\r?\n/);
+  const columns = Math.max(1, ...rows.map(row => row.length));
+  const fontSize = `max(${400 / (3 * columns)}vw, ${100 / rows.length}dvh)`;
+  return { text, columns, fontSize };
 });
 ---
 
@@ -141,6 +143,7 @@ const portraits = [art].map(source => {
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
+    container-type: inline-size;
     overflow: clip;
     color: oklch(88.8% 0 0);
   }
@@ -153,6 +156,9 @@ const portraits = [art].map(source => {
     width: max-content;
     line-height: 1;
     user-select: text;
+    --crop-inline: round(up, max(0px, calc((100% - 100cqw) / 2)), 0.25em);
+    --crop-block: round(up, max(0px, calc((100% - 100dvh) / 2)), 0.25em);
+    clip-path: inset(var(--crop-block) calc(var(--crop-inline) + 0.25em) var(--crop-block) var(--crop-inline));
   }
 
   .portrait canvas {
