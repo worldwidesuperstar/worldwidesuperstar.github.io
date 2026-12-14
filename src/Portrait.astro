@@ -13,7 +13,7 @@ const portraits = [art].map(source => {
     const { text, columns, fontSize } = portraits[Math.floor(Math.random() * portraits.length)];
     const portrait = document.createElement('pre');
     portrait.setAttribute('role', 'img');
-    portrait.setAttribute('aria-label', 'Braille portrait');
+    portrait.setAttribute('aria-label', 'madoka');
     portrait.style.fontSize = fontSize;
     document.currentScript.replaceWith(portrait);
 
@@ -132,7 +132,7 @@ const portraits = [art].map(source => {
     }
   </script>
   <noscript>
-    <pre role="img" aria-label="Braille portrait" style={`font-size: ${portraits[0].fontSize}`}>{portraits[0].text}</pre>
+    <pre role="img" aria-label="madoka" style={`font-size: ${portraits[0].fontSize}`}>{portraits[0].text}</pre>
   </noscript>
 </div>
 
