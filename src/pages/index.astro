@@ -1,0 +1,105 @@
+---
+import { readFileSync } from "node:fs";
+import Portrait from "../Portrait.astro";
+const dots = readFileSync("public/portrait.ttf").toString("base64");
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elki Laranas</title>
+    <style is:inline set:html={`
+      @font-face {
+        font-family: "Portrait Dots";
+        src: url("data:font/ttf;base64,${dots}") format("truetype");
+      }
+    `}></style>
+    <script is:inline>
+      document.fonts.load('1em "Portrait Dots"', '⣿');
+    </script>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        font: 14px/20px Helvetica, Arial, sans-serif;
+      }
+
+      main {
+        display: grid;
+        height: 100dvh;
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      }
+
+      .intro {
+        padding-inline: 4vw 2vw;
+        align-content: center;
+        overflow-wrap: anywhere;
+        overflow: auto;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(20px, 4vw, 48px);
+        line-height: 1;
+      }
+
+      p {
+        max-width: 340px;
+        margin: 0 0 16px;
+      }
+
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 20px;
+      }
+
+      a {
+        color: inherit;
+        font-weight: 500;
+      }
+
+      nav a {
+        text-decoration: none;
+      }
+
+      nav a:hover {
+        color: #666;
+      }
+
+      #bio {
+        color: oklch(55.6% 0 0)
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="intro">
+        <h1>Elki Laranas</h1>
+        <div id="bio">
+          <p>Incoming SWE @ Liberty Mutual</p>
+          <p>
+            B.A. Computer Science at Tufts (December 2026). Previously: intern at <a href="https://zagaran.com/">Zagaran</a>, <a href="https://osu.ppy.sh/wiki/en/Tournaments/OWC/2021">osu! World Cup</a> participant, niche bhopper.
+          </p>
+        </div>
+        <nav aria-label="Personal links">
+          <a href="https://github.com/worldwidesuperstar" target="_blank">
+            <strong>
+              GitHub
+            </strong>
+          </a>
+          <a href="https://drive.google.com/file/d/1MSUPM0qMjx_axRfRggnuxD5oyVdW7_Hz/view?usp=sharing" target="_blank">
+            <strong>
+              Resume
+            </strong>
+          </a>
+        </nav>
+      </div>
+      <Portrait />
+    </main>
+  </body>
+</html>

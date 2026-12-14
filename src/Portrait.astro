@@ -1,0 +1,166 @@
+---
+import art from './art.txt?raw';
+
+const portraits = [art].map(source => {
+  const text = source.trimEnd();
+  const columns = Math.max(1, ...text.split(/\r?\n/).map(row => row.length));
+  return { text, columns, fontSize: `${400 / (3 * columns)}vw` };
+});
+---
+
+<div class="portrait">
+  <script define:vars={{ portraits }}>
+    const { text, columns, fontSize } = portraits[Math.floor(Math.random() * portraits.length)];
+    const portrait = document.createElement('pre');
+    portrait.setAttribute('role', 'img');
+    portrait.setAttribute('aria-label', 'Braille portrait');
+    portrait.style.fontSize = fontSize;
+    document.currentScript.replaceWith(portrait);
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      portrait.textContent = text;
+    } else {
+      const rows = text.split(/\r?\n/);
+      const tips = [
+        { row: 9, col: 46, delay: 6, poses: ['⢇', '⢣', '⢱', '⢸'] },
+        { row: 11, col: 5, delay: 0, poses: ['⠇⡈', '⠣⡈', '⠱⡈'] },
+        { row: 12, col: 8, delay: 2, poses: ['⠀⠉'] },
+        { row: 12, col: 41, delay: 5, poses: ['⠹⢇', '⠙⢧', '⠉⢷', '⠈⢿'] },
+      ];
+      rows.forEach((line, y) => {
+        if (y) portrait.append('\n');
+        let cursor = 0;
+        for (const tip of tips) {
+          if (tip.row !== y) continue;
+          portrait.append(line.slice(cursor, tip.col));
+          cursor = tip.col + tip.poses[0].length;
+          const rest = line.slice(tip.col, cursor);
+          tip.poses.unshift(rest);
+          tip.node = document.createTextNode(rest);
+          portrait.append(tip.node);
+        }
+        portrait.append(line.slice(cursor));
+      });
+
+      function breeze() {
+        const phases = [0, 1, 2, 3, 4, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 0];
+        let tick = 0;
+        function step() {
+          if (!portrait.isConnected) return;
+          for (const tip of tips) {
+            const strength = phases[tick - tip.delay] ?? 0;
+            const pose = tip.poses[Math.round(strength * (tip.poses.length - 1) / 4)];
+            if (tip.node.data !== pose) tip.node.data = pose;
+          }
+          tick = (tick + 1) % 36;
+          setTimeout(step, document.hidden ? 40 : 80);
+        }
+        step();
+      }
+
+      const mask = document.createElement('canvas');
+      mask.width = columns;
+      mask.height = rows.length;
+      mask.setAttribute('aria-hidden', 'true');
+      portrait.append(mask);
+      portrait.style.color = 'transparent';
+
+      const order = [];
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] !== '\u2800') order.push([x, y]);
+        }
+      });
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+
+      function animate(surface, order, ready, done) {
+        const ctx = surface.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, surface.width, surface.height);
+        ready();
+        const duration = 1500;
+        let start;
+        let shown = 0;
+        function reveal(now) {
+          start ??= now;
+          const progress = Math.min((now - start) / duration, 1);
+          const count = Math.floor(order.length * progress);
+          while (shown < count) {
+            const [x, y] = order[shown++];
+            ctx.clearRect(x, y, 1, 1);
+          }
+          if (progress < 1) requestAnimationFrame(reveal);
+          else done();
+        }
+        requestAnimationFrame(reveal);
+      }
+
+      const ready = () => portrait.style.removeProperty('color');
+      function finish() {
+        ready();
+        mask.remove();
+      }
+
+      document.fonts.ready.then(() => {
+        breeze();
+        if (!mask.transferControlToOffscreen || !window.Worker) {
+          animate(mask, order, ready, finish);
+          return;
+        }
+        const source = `onmessage = ({data}) => (${animate})(data.surface, data.order,
+          () => postMessage('ready'), () => postMessage('done'))`;
+        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        try {
+          const worker = new Worker(url);
+          const cleanup = () => {
+            worker.terminate();
+            finish();
+          };
+          worker.onerror = cleanup;
+          worker.onmessage = ({data}) => data === 'ready' ? ready() : cleanup();
+          const surface = mask.transferControlToOffscreen();
+          worker.postMessage({ surface, order }, [surface]);
+        } catch {
+          finish();
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      });
+    }
+  </script>
+  <noscript>
+    <pre role="img" aria-label="Braille portrait" style={`font-size: ${portraits[0].fontSize}`}>{portraits[0].text}</pre>
+  </noscript>
+</div>
+
+<style is:global>
+  .portrait {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    overflow: clip;
+    color: oklch(88.8% 0 0);
+  }
+
+  .portrait pre {
+    position: relative;
+    margin: 0;
+    white-space: pre;
+    font-family: "Portrait Dots", monospace;
+    width: max-content;
+    line-height: 1;
+    user-select: text;
+  }
+
+  .portrait canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+</style>
